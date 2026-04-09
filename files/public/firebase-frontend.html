@@ -1,0 +1,118 @@
+<!-- Firebase Frontend Integration Script Template -->
+<!-- Add this to your index.html before the React app -->
+
+<script>
+  // Firebase Config (from your Firebase project)
+  const firebaseConfig = {
+    apiKey: "AIzaSyCb6Q_mAPU-NUFHuY1VWiZ5c7pXWX06lNU",
+    authDomain: "ml-resume-selection.firebaseapp.com",
+    projectId: "ml-resume-selection",
+    storageBucket: "ml-resume-selection.firebasestorage.app",
+    messagingSenderId: "1031715348032",
+    appId: "1:1031715348032:web:32ac26f495ba9f7f5889a5",
+    measurementId: "G-CZ24TQ0TWV"
+  };
+
+  // Store config globally for React app
+  window.firebaseConfig = firebaseConfig;
+  window.firebaseToken = null;
+
+  // Initialize Firebase (called after Firebase SDKs are loaded)
+  function initFirebase() {
+    if (typeof firebase === 'undefined') {
+      console.error('Firebase SDK not loaded');
+      return;
+    }
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+
+    // Sign in anonymously
+    auth.signInAnonymously()
+      .then((result) => {
+        console.log('✅ Firebase anonymous auth successful');
+        return result.user.getIdToken();
+      })
+      .then((token) => {
+        window.firebaseToken = token;
+        console.log('🔐 Firebase ID token obtained');
+      })
+      .catch((error) => {
+        console.error('❌ Firebase auth error:', error);
+      });
+  }
+
+  // Wait for Firebase SDK to load
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initFirebase);
+  } else {
+    initFirebase();
+  }
+</script>
+
+<!-- Firebase SDK Scripts -->
+<script defer src="https://www.gstatic.com/firebasejs/10.5.0/firebase-app.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.5.0/firebase-auth.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.5.0/firebase-firestore.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.5.0/firebase-storage.js"></script>
+
+<!-- Example: Updated Analyze Function -->
+<script>
+  // Call this from your React app's handleAnalyze function
+  async function analyzeWithFirebase(formData) {
+    try {
+      // Wait for Firebase token if needed
+      if (!window.firebaseToken) {
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      }
+
+      const res = await fetch("/api/analyze", {
+        method: "POST",
+        headers: {
+          // Include Firebase token if available
+          ...(window.firebaseToken && { 
+            Authorization: `Bearer ${window.firebaseToken}` 
+          }),
+        },
+        body: formData,
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || "Analysis failed");
+      }
+
+      // Save sessionId for later retrieval
+      console.log('✅ Analysis complete. Session ID:', data.sessionId);
+      localStorage.setItem('lastSessionId', data.sessionId);
+
+      return data;
+    } catch (err) {
+      console.error('❌ Analysis error:', err);
+      throw err;
+    }
+  }
+
+  // Retrieve previous analysis from Firestore
+  async function getAnalysisResults(sessionId) {
+    try {
+      const res = await fetch(`/api/analysis/${sessionId}`, {
+        headers: {
+          ...(window.firebaseToken && { 
+            Authorization: `Bearer ${window.firebaseToken}` 
+          }),
+        },
+      });
+
+      if (!res.ok) {
+        throw new Error('Failed to fetch results');
+      }
+
+      return await res.json();
+    } catch (err) {
+      console.error('❌ Error fetching results:', err);
+      throw err;
+    }
+  }
+</script>
