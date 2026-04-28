@@ -1,12 +1,12 @@
 {
   "name": "automated-resume-selection-system",
   "version": "2.0.0",
-  "description": "AI-powered resume screening using TF-IDF, Firebase, and NLP",
-  "main": "firebase-server.js",
+  "description": "AI-powered resume screening using TF-IDF and NLP",
+  "main": "server.js",
   "scripts": {
-    "start": "node firebase-server.js",
-    "dev": "nodemon firebase-server.js",
-    "legacy": "node server.js"
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "firebase": "node firebase-server.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
