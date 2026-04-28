@@ -1,6 +1,7 @@
 {
+  "version": 2,
   "rewrites": [
-    { "source": "/(.*)", "destination": "/files/public/$1" }
+    { "source": "/(.*)", "destination": "/api" }
   ],
   "cleanUrls": true
 }

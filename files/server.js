@@ -413,9 +413,11 @@ app.use((req, res) => {
 });
 
 // ─── Start Server ─────────────────────────────────────────────────────────────
-app.listen(PORT, () => {
-  console.log(`\n✅ Resume Selection System running at http://localhost:${PORT}`);
-  console.log(`   API Health: http://localhost:${PORT}/api/health\n`);
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`\n✅ Resume Selection System running at http://localhost:${PORT}`);
+    console.log(`   API Health: http://localhost:${PORT}/api/health\n`);
+  });
+}
 
 module.exports = app;

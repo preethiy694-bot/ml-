@@ -37,3 +37,14 @@ demo_project/                Earlier standalone copy
 - `POST /api/analyze` accepts a job description and up to 10 PDF/TXT resumes.
 
 The default `npm start` uses the local Express/JWT server because it runs without Firebase credentials. Use `npm run start:firebase` only after adding Firebase service account configuration.
+
+## Deploy
+
+This repository is configured for Vercel from the project root. The `api/index.js` serverless entry exports the Express app, and `vercel.json` routes all requests through it so both the UI and API endpoints work after deployment.
+
+Set these environment variables in the deployment dashboard:
+
+```text
+JWT_SECRET=change-this-to-a-long-random-secret
+NODE_ENV=production
+```
