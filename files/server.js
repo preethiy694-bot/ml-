@@ -359,33 +359,57 @@ app.post(
         warning,
       });
     } catch (err) {
-      console.error("Analysis error:", err);
-      return res.status(500).json({ error: "Internal server error during analysis." });
+      console.error("❌ Analysis error:", err.message);
+      console.error("Error stack:", err.stack);
+      return res.status(500).json({ 
+        success: false,
+        error: "Internal server error during analysis.",
+        details: process.env.NODE_ENV === "development" ? err.message : undefined
+      });
     }
   }
 );
 
 // ─── Error Handler ────────────────────────────────────────────────────────────
 app.use((err, req, res, _next) => {
+  console.error("🔴 Error Handler:", err.message);
+  
+  // Always set JSON content type
+  res.setHeader("Content-Type", "application/json");
+  
   if (err instanceof multer.MulterError) {
     if (err.code === "LIMIT_FILE_COUNT") {
-      return res.status(400).json({ error: "Maximum 10 resumes allowed." });
+      return res.status(400).json({ success: false, error: "Maximum 10 resumes allowed." });
     }
     if (err.code === "LIMIT_FILE_SIZE") {
-      return res.status(400).json({ error: "File too large. Max 5MB per file." });
+      return res.status(400).json({ success: false, error: "File too large. Max 5MB per file." });
     }
-    return res.status(400).json({ error: err.message });
+    return res.status(400).json({ success: false, error: err.message });
   }
   if (err.message?.includes("File type not allowed")) {
-    return res.status(400).json({ error: err.message });
+    return res.status(400).json({ success: false, error: err.message });
   }
-  console.error("Unhandled error:", err);
-  res.status(500).json({ error: "Something went wrong." });
+  console.error("Unhandled error:", err.message);
+  res.status(500).json({ success: false, error: "Internal server error.", details: process.env.NODE_ENV === "development" ? err.message : undefined });
 });
 
-// ─── Serve React Frontend ─────────────────────────────────────────────────────
-app.get("*", (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "index.html"));
+// ─── 404 & Frontend Fallback ───────────────────────────────────────────────────
+app.use((req, res) => {
+  // API routes that don't exist
+  if (req.path.startsWith("/api/")) {
+    res.setHeader("Content-Type", "application/json");
+    return res.status(404).json({ success: false, error: "API endpoint not found." });
+  }
+  
+  // Serve index.html for all other routes (SPA fallback)
+  res.setHeader("Content-Type", "text/html");
+  res.sendFile(path.join(__dirname, "public", "index.html"), (err) => {
+    if (err) {
+      console.error("Error serving index.html:", err.message);
+      res.setHeader("Content-Type", "application/json");
+      res.status(500).json({ success: false, error: "Failed to load page." });
+    }
+  });
 });
 
 // ─── Start Server ─────────────────────────────────────────────────────────────

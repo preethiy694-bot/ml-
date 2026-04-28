@@ -325,13 +325,23 @@
         });
 
         console.log("Response status:", res.status);
+        console.log("Response headers:", Object.fromEntries(res.headers.entries()));
+        
+        // Check Content-Type to ensure it's JSON
+        const contentType = res.headers.get("content-type");
+        if (!contentType || !contentType.includes("application/json")) {
+          const text = await res.text();
+          console.error("❌ Non-JSON response received:", { contentType, body: text });
+          throw new Error(`Invalid response format. Expected JSON but got: ${contentType || "unknown"}`);
+        }
+        
         const data = await res.json();
         console.log("✅ Response data:", data);
         console.log("Results array:", data.results);
-        console.log("Results type:", typeof data.results);
-        console.log("Results is array:", Array.isArray(data.results));
         
-        if (!res.ok) throw new Error(data.error || `Server error: ${res.status}`);
+        if (!res.ok) {
+          throw new Error(data.error || `Server error: ${res.status}`);
+        }
 
         console.log("Setting results to:", data.results);
         setResults(data.results);
@@ -342,11 +352,7 @@
         }, 100);
       } catch (err) {
         console.error("🔴 Fetch error:", err);
-        console.error("Error details:", {
-          message: err.message,
-          name: err.name,
-          stack: err.stack
-        });
+        console.error("Error message:", err.message);
         setError(err.message || "Failed to analyze resumes. Please check files and try again.");
       } finally {
         setLoading(false);
